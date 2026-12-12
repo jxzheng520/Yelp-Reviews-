@@ -117,17 +117,17 @@ cells.append(nbf.v4.new_markdown_cell("""---
 
 ### A. Zero-Shot Semantic Aspect Routing (Eliminating Hardcoded Lists)
 Instead of relying on a fragile keyword dictionary, we project query terms into the continuous embedding space of `all-MiniLM-L6-v2` ($d = 384$) and compute cosine affinities to two **Semantic Concept Prototypes**:
-- **Vibe Anchor Vector ($\\mathbf{c}_{\\text{vibe}}$)**: Embeds *interior ambiance lighting dark dim bright candlelit romantic cozy intimate loud quiet music patio seating decor atmosphere mood vibe feel space*
-- **Food Anchor Vector ($\\mathbf{c}_{\\text{food}}$)**: Embeds *delicious food menu dish cuisine tacos pizza pasta sushi burger steak drinks cocktails beer wine coffee brunch taste meal flavorful fresh*
+- **Vibe Anchor Vector ($\\mathbf{c}_{\\text{vibe}}$)**: L2-normalized centroid of 4 multi-aspect natural-language sentences covering lighting, decor/tier, acoustics/energy, and seating/occasion.
+- **Food Anchor Vector ($\\mathbf{c}_{\\text{food}}$)**: L2-normalized centroid of 4 natural-language sentences covering cuisine/dishes, specialty items, drinks/coffee, and preparation quality.
 
 For any candidate term or phrase $w$:
 $$\\text{Affinity}_{\\text{vibe}}(w) = \\cos(\\mathbf{e}_w, \\mathbf{c}_{\\text{vibe}}), \\quad \\text{Affinity}_{\\text{food}}(w) = \\cos(\\mathbf{e}_w, \\mathbf{c}_{\\text{food}})$$
 
-### B. Harmonic Aspect Fusion
-When a user asks for *"dimly lit vibe that serves tacos"*, an arithmetic mean ($0.5 \\cdot S_{\\text{vibe}} + 0.5 \\cdot S_{\\text{food}}$) allows a brightly lit taco counter ($0.95, 0.10$) to outrank a balanced candlelit taco lounge ($0.70, 0.65$).
-Using the **Harmonic Mean**:
-$$S_{\\text{aspect}}(R) = \\frac{2 \\cdot S_{\\text{vibe}}(R) \\cdot S_{\\text{food}}(R)}{S_{\\text{vibe}}(R) + S_{\\text{food}}(R)}$$
-ensures the score drops precipitously if **either** requirement is missing.
+### B. Weighted Harmonic Aspect Fusion (75% Food / 25% Vibe)
+When a user asks for *"dimly lit vibe that serves tacos"*, we want food accuracy to drive the primary ranking ($w_{\\text{food}} = 0.75$) while still penalizing venues that completely lack the requested atmosphere ($w_{\\text{vibe}} = 0.25$).
+Using the **Weighted Harmonic Mean**:
+$$S_{\\text{aspect}}(R) = \\frac{S_{\\text{vibe}}(R) \\cdot S_{\\text{food}}(R)}{w_{\\text{vibe}} \\cdot S_{\\text{food}}(R) + w_{\\text{food}} \\cdot S_{\\text{vibe}}(R)}$$
+prioritizes cuisine match 3× over vibe while preventing single-aspect outliers from dominating.
 
 ### C. Incorporating Review Score: Bayesian Shrinkage & Relevance Gating
 We balance star ratings ($R_b$) against review counts ($v$) via **Bayesian Shrinkage**:
@@ -206,7 +206,24 @@ CORE_DINING_VOCAB = {
     'noodles', 'ramen', 'cocktails', 'beer', 'brunch', 'coffee', 'dessert', 'steak',
     'steaks', 'seafood', 'bbq', 'sandwich', 'sandwiches', 'carnitas', 'birria',
     'margarita', 'margaritas', 'serves', 'serving', 'served', 'dinner', 'lunch',
-    'mezcal', 'tequila', 'tapas', 'sliders', 'waffles', 'espresso'
+    'mezcal', 'tequila', 'tapas', 'sliders', 'waffles', 'espresso',
+    'omakase', 'izakaya', 'kaiseki', 'pho', 'trattoria', 'taqueria', 'patisserie'
+}
+
+CULINARY_EXPANSIONS = {
+    'omakase': 'sushi japanese',
+    'izakaya': 'japanese tapas sushi bar',
+    'kaiseki': 'japanese tasting menu sushi',
+    'birria': 'mexican tacos',
+    'carnitas': 'mexican tacos',
+    'taqueria': 'mexican tacos',
+    'mezcal': 'mexican agave cocktails',
+    'pho': 'vietnamese noodle soup',
+    'trattoria': 'italian pasta',
+    'osteria': 'italian wine pasta',
+    'patisserie': 'french bakery pastries',
+    'churrascaria': 'brazilian steakhouse',
+    'tapas': 'spanish small plates'
 }
 
 NEIGHBORHOOD_ALIASES = {
@@ -227,20 +244,35 @@ NEIGHBORHOOD_ALIASES = {
     'manayunk': 'Manayunk / Roxborough'
 }
 
+VIBE_PROTOTYPE_PROMPTS = [
+    "The interior lighting is dimly lit, dark, candlelit, warm, and moody, creating an intimate and romantic atmosphere.",
+    "The ambiance, style, and decor feel cozy, upscale, classy, fancy, trendy, modern, rustic, or casual divey with comfortable seating.",
+    "The noise level and crowd energy are quiet, calm, and peaceful for reading or lively, loud, buzzing, and energetic with music.",
+    "This space fits a date night, speakeasy lounge, neighborhood hangout, scenic rooftop, or sunny outdoor patio."
+]
+
+FOOD_PROTOTYPE_PROMPTS = [
+    "The food, dishes, and menu items taste fresh, flavorful, authentic, and delicious, from tacos, pasta, pizza, and burgers to sushi and steak.",
+    "The cuisine and specialty dishes include noodles, ramen, pho, omakase, seafood, sandwiches, desserts, pastries, and brunch plates.",
+    "The bar and beverage menu serves craft cocktails, tequila, mezcal, local beer, wine, espresso, and specialty coffee.",
+    "Portion sizes, seasoning, cooking quality, sauces, appetizers, and entrees make the meal standout."
+]
+
+def encode_prototype_centroid(model, prompts):
+    embs = model.encode(prompts, show_progress_bar=False, normalize_embeddings=True)
+    centroid = embs.mean(axis=0)
+    norm = np.linalg.norm(centroid)
+    return centroid / norm if norm > 0 else centroid
+
 class SemanticQueryAnalyzer:
     def __init__(self, model: SentenceTransformer, corpus_vocab: set):
         self.model = model
         self.core_vocab = CORE_DINING_VOCAB
         self.full_vocab = corpus_vocab | CORE_DINING_VOCAB
         
-        # Concept Prototypes (Zero-Shot Anchors)
-        self.vibe_prototype = self.model.encode([
-            "interior ambiance lighting dark dim bright candlelit romantic cozy intimate loud quiet music patio seating decor atmosphere mood vibe feel space"
-        ], show_progress_bar=False, normalize_embeddings=True)[0]
-        
-        self.food_prototype = self.model.encode([
-            "delicious food menu dish cuisine tacos pizza pasta sushi burger steak drinks cocktails beer wine coffee brunch taste meal flavorful fresh"
-        ], show_progress_bar=False, normalize_embeddings=True)[0]
+        # Multi-Sentence Concept Prototypes (Zero-Shot Anchors)
+        self.vibe_prototype = encode_prototype_centroid(self.model, VIBE_PROTOTYPE_PROMPTS)
+        self.food_prototype = encode_prototype_centroid(self.model, FOOD_PROTOTYPE_PROMPTS)
         
     def extract_location(self, query: str):
         ql = query.lower()
@@ -292,8 +324,29 @@ class SemanticQueryAnalyzer:
         food_words = [w for i, w in enumerate(content_tokens) if f_sims[i] > v_sims[i] - 0.02]
         
         vibe_aspect = " ".join(vibe_words) if vibe_words else corrected_query
-        food_aspect = " ".join(food_words) if food_words else corrected_query
+        if food_words:
+            expanded_food = list(food_words)
+            existing = set(food_words)
+            for w in food_words:
+                for extra in CULINARY_EXPANSIONS.get(w, "").split():
+                    if extra not in existing:
+                        expanded_food.append(extra)
+                        existing.add(extra)
+            food_aspect = " ".join(expanded_food)
+        else:
+            food_aspect = corrected_query
         return corrected_query, vibe_aspect, food_aspect, corrections, detected_location
+
+    def expand_query_text(self, corrected_query: str) -> str:
+        tokens = corrected_query.split()
+        existing = set(tokens)
+        extras = []
+        for t in tokens:
+            for extra in CULINARY_EXPANSIONS.get(t, "").split():
+                if extra not in existing:
+                    extras.append(extra)
+                    existing.add(extra)
+        return f"{corrected_query} {' '.join(extras)}".strip() if extras else corrected_query
 
 # Initialize model and analyzer
 embedding_model = SentenceTransformer(model_name, local_files_only=True)
@@ -363,7 +416,9 @@ class RestaurantRecommender:
         near_landmark: str = None,
         max_distance_miles: float = None,
         min_stars: float = 0.0,
-        max_price: str = None
+        max_price: str = None,
+        vibe_weight: float = 0.25,
+        food_weight: float = 0.75
     ):
         \"\"\"
         Recommends restaurants using Multi-Aspect Semantic Retrieval,
@@ -378,7 +433,8 @@ class RestaurantRecommender:
             ref_coords = LANDMARKS[near_landmark.lower()]
             
         # 1. Encode queries
-        q_full_emb = self.model.encode([corrected_query], show_progress_bar=False, normalize_embeddings=True)
+        q_full_text = self.analyzer.expand_query_text(corrected_query)
+        q_full_emb = self.model.encode([q_full_text], show_progress_bar=False, normalize_embeddings=True)
         q_vibe_emb = self.model.encode([vibe_aspect], show_progress_bar=False, normalize_embeddings=True)
         q_food_emb = self.model.encode([food_aspect], show_progress_bar=False, normalize_embeddings=True)
         
@@ -417,13 +473,16 @@ class RestaurantRecommender:
                 best_vibe_snip = b['vibe_snippets'][best_idx]
                 
             f_score, best_food_snip = 0.0, ""
-            food_evidence = b['food_snippets'] + b['categories']
+            food_snips = b['food_snippets']
+            food_evidence = food_snips + b['categories']
             if food_evidence:
                 f_embs = self.model.encode(food_evidence, show_progress_bar=False, normalize_embeddings=True)
                 f_sims = np.dot(f_embs, q_food_emb.T).flatten()
-                best_idx = int(np.argmax(f_sims))
-                f_score = float(f_sims[best_idx])
-                best_food_snip = food_evidence[best_idx]
+                f_score = float(np.max(f_sims))
+                if food_snips:
+                    best_food_snip = food_snips[int(np.argmax(f_sims[:len(food_snips)]))]
+                else:
+                    best_food_snip = food_evidence[int(np.argmax(f_sims))]
                 
             # 4. Semantic Ambience Tag Alignment
             attr_bonus = 0.0
@@ -434,11 +493,14 @@ class RestaurantRecommender:
                 if amb_sim > 0.35:
                     attr_bonus = 0.06 * amb_sim
                     
-            # 5. Harmonic Aspect Fusion
-            if v_score > 0 and f_score > 0:
-                aspect_harmonic = 2 * (v_score * f_score) / (v_score + f_score)
+            # 5. Weighted Harmonic Aspect Fusion (default: 75% food / 25% vibe)
+            total_w = max(vibe_weight + food_weight, 1e-8)
+            w_v, w_f = vibe_weight / total_w, food_weight / total_w
+            v_pos, f_pos = max(v_score, 0.0), max(f_score, 0.0)
+            if v_pos > 0 and f_pos > 0:
+                aspect_harmonic = (v_pos * f_pos) / (w_v * f_pos + w_f * v_pos)
             else:
-                aspect_harmonic = max(v_score, f_score) * 0.5
+                aspect_harmonic = (w_v * v_pos + w_f * f_pos) * 0.5
                 
             semantic_score = 0.35 * float(base_similarities[idx]) + 0.60 * aspect_harmonic + attr_bonus
             

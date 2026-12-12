@@ -1,146 +1,118 @@
-# 🍽️ Philadelphia Vibe & Food Semantic Restaurant Recommender
+<div align="center">
 
-**Multi-Aspect NLP Retrieval, Zero-Shot Concept Routing, Bayesian Quality Smoothing & Geospatial Intelligence**
+<img src="web/static/img/logo-badge.png" alt="Jolin's Vibe & Byte Guide logo" width="116" />
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Sentence-Transformers](https://img.shields.io/badge/Embeddings-all--MiniLM--L6--v2-FF6F00)](https://www.sbert.net/)
-[![Dataset](https://img.shields.io/badge/Yelp_Philly-4%2C287_Venues_%7C_688K%2B_Reviews-D32323)](https://www.yelp.com/dataset)
-[![Latency](https://img.shields.io/badge/Warm_Latency-25.2_ms%2Fquery-16A34A)](benchmarks/evaluate.py)
+# Jolin's Vibe & Byte Guide
 
-A natural-language restaurant discovery engine across **4,287 Philadelphia dining establishments** and **688,157 Yelp reviews**. Instead of forcing diners to filter by rigid cuisine categories alone, the system parses free-form experiential requests—such as *"dimly lit vibe that serves tacos"* or *"romantic candlelit italian dinner with pasta and wine"*—into independent **atmosphere** and **culinary** intents, balances ratings via Bayesian shrinkage, and backs every match with real customer review citations and neighborhood/GPS filtering.
+**What's the vibe? Let's find a byte.**
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-505DB5?logo=python&logoColor=white)](https://www.python.org/)
+[![Yelp Dataset](https://img.shields.io/badge/Philadelphia-4%2C287_Venues_%7C_688K%2B_Reviews-24669E)](https://www.yelp.com/dataset)
+[![Production Index](https://img.shields.io/badge/int8_Index-14.48_MB-404C9C)](scripts/build_prod_index.py)
+[![1GB Ready](https://img.shields.io/badge/WCAG_2.1_AA-1_GB_RAM_Microservice-2E7D32)](deploy/ORACLE_1GB_DEPLOY.md)
+
+</div>
 
 ---
 
-## 🗺️ Geospatial Vibe Cartography & Live Outputs
+## Overview
 
-### Mapping Latent Review Embeddings Across Philadelphia
-Projecting dense review embeddings onto urban GPS coordinates reveals distinct functional dining zones across Center City, South Philly/Passyunk, Fairmount, and University City without manual neighborhood labeling:
+**Jolin's Vibe & Byte Guide** is a full-stack semantic restaurant search engine for Philadelphia built on **4,287 Yelp establishments** and **688,157 customer reviews**.
 
-![Philadelphia Vibe Cartography](philly_vibe_cartography.png)
+Standard search tools rely on broad cuisine categories (*"Mexican"*, *"Italian"*) that cannot tell a candlelit mezcal lounge apart from a bright counter-service taco shop. This app lets users search naturally—such as *"dimly lit vibe that serves tacos in Fishtown"* or *"upscale intimate omakase"*—by separating **atmosphere** from **food**, balancing star ratings by review volume, and backing every recommendation with real customer quotes and an interactive street map.
 
-> 🌐 **Interactive Map:** Open [`philly_vibe_map.html`](philly_vibe_map.html) (or publish via GitHub Pages) to pan, zoom, and inspect top-scoring spots with review quotes on hover.
+### Engineering Highlights
+* **2.6× Better Dual-Aspect Accuracy:** Weighted harmonic fusion (`75%` food / `25%` vibe) lifts Top-5 dual-criteria accuracy (**Dual-Hit@5**) from `25.3%` (single-vector search) to **`66.7%`**.
+* **Robust to Real-World Queries:** Handles multi-word typos (`95.0%` Top-5 preservation), neighborhood extraction (*"in Fishtown"*), and culinary loanwords (*"omakase"*, *"izakaya"*, *"birria"*) with zero hardcoded vibe keyword lists.
+* **Built for a 1 GB RAM Microservice:** Deduplicated `32,357` snippet embeddings into a **`14.48 MB` `int8`-quantized index**, eliminating live neural inference across candidate reviews (`~43 ms` full query explanation). Supports **ONNX Runtime**, **Hugging Face Inference API**, or **Sentence-Transformers**.
+* **Two-Page Interactive Web App:** Zero-framework Python HTTP backend serving a **Finder** page (`/`) with an OpenStreetMap view and a live **How It Works** explorer (`/how-it-works`) with dynamic candidate scatter plots, iso-score contours, and WCAG 2.1 AA / color-blind-safe visuals.
 
-### Grounded Multi-Aspect Recommendations
-Every ranked venue displays its Bayesian-calibrated rating, neighborhood, aspect match breakdown, and exact customer quotes mined from $\ge 4.0\star$ reviews:
+---
+
+## Visual Showcase
+
+### 1. Grounded Restaurant Recommendations
+Each result combines its semantic vibe match, food match, Bayesian-smoothed star rating, neighborhood, and real review quotes mined from $\ge 4.0\star$ reviews:
 
 ![Sample Recommendations](assets/sample_recommendations.png)
 
+### 2. Urban Vibe Cartography Across Philadelphia
+Projecting review embeddings onto GPS coordinates recovers real neighborhood dining patterns (e.g., candlelit tacos in Midtown/Passyunk, patio brunch in Fairmount/NoLibs, quiet study cafes in University City) without manual neighborhood labels:
+
+![Philadelphia Vibe Cartography](philly_vibe_cartography.png)
+
+> Explore the standalone interactive map in [`philly_vibe_map.html`](philly_vibe_map.html).
+
 ---
 
-## 📊 Quantitative Evaluation & Benchmarks
+## How It Works
 
-Evaluated via [`benchmarks/evaluate.py`](benchmarks/evaluate.py) across 15 multi-aspect queries, 4 noisy typo stress tests, and spatial constraint checks on `restaurant_semantic_index.pkl`:
+1. **Clean the Query & Extract Location:** Detects Philadelphia neighborhoods in plain English (*"in Fishtown"*), fixes spelling errors against a `7,807`-word dining vocabulary (*"takos"* $\to$ *"tacos"*), and expands niche culinary loanwords (*"omakase"* $\to$ *"sushi japanese"*).
+2. **Route Words Into Vibe vs. Food:** Embeds each word (`all-MiniLM-L6-v2`, `384`-d) and compares cosine similarity to multi-sentence **Vibe** and **Food** prototype descriptions—routing unseen adjectives like *"sultry"* or *"boisterous"* automatically.
+3. **Scan Precomputed `int8` Review Snippets:** Filters venues by neighborhood, 5-digit ZIP, Haversine GPS radius, minimum stars, and open status, then scores the top candidates against `32,357` precomputed `int8` snippet and category vectors.
+4. **Weighted Harmonic Fusion + Bayesian Rating Gate:** Combines food (`75%`) and vibe (`25%`) with a weighted harmonic mean so one strong aspect cannot hide a missing one, then applies Bayesian star-rating smoothing ($m=50$, city mean $3.63\star$) multiplicatively.
 
-### 1. Multi-Aspect Retrieval Ablation (Top-5)
-| Scoring Architecture | Avg Min-Aspect ($\min(S_v, S_f)$) | Avg Vibe Score | Avg Food Score | Dual-Hit@5* | Cold Latency |
+---
+
+## Benchmarks
+
+Measured with [`benchmarks/evaluate.py`](benchmarks/evaluate.py) across 15 multi-aspect queries, 4 noisy typo pairs, and spatial constraint checks:
+
+| Scoring Method | Avg Min-Aspect | Avg Vibe | Avg Food | Dual-Hit@5 | Cold Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Holistic Single-Vector | `0.300` | `0.312` | `0.575` | `26.7%` | `548 ms` |
-| Arithmetic Aspect Mean | `0.382` | `0.403` | `0.646` | `50.7%` | `479 ms` |
-| **Harmonic Aspect Fusion (Ours)** | **`0.409`** | **`0.419`** | `0.624` | **`64.0%`** | **`475 ms`** |
+| Single-Vector Holistic Baseline | `0.295` | `0.303` | `0.612` | `25.3%` | `475 ms` |
+| Arithmetic Mean (`75%` Food / `25%` Vibe) | `0.350` | `0.351` | **`0.700`** | `49.3%` | `431 ms` |
+| **Weighted Harmonic Fusion (Ours)** | **`0.391`** | **`0.392`** | `0.689` | **`66.7%`** | **`399 ms`** |
 
-*Dual-Hit@5 measures the percentage of top-5 recommendations simultaneously clearing both vibe ($S_v \ge 0.35$) and food ($S_f \ge 0.45$) thresholds—more than **2.4×** the holistic baseline. Warm cached queries execute in **`25.2 ms/query`**.*
-
-### 2. Robustness & Spatial Precision
-* **Typo Recovery:** **`90.0%`** mean Top-5 preservation under multi-word misspellings (e.g., `"dimmly litt vibe that servs takos"` and `"romantc candelit dinner with craft cocktals and steke"` both preserve **100%** of Top-5 results).
-* **Geographic Constraint Adherence:** **`100%`** (`15/15`) strict boundary compliance across natural-language neighborhood extraction, explicit district filters, and 1-mile Haversine GPS radius searches.
+* **Warm Query Latency:** `30.2 ms` (notebook engine) and `~43 ms` end-to-end on `/api/explain` (production `int8` server).
+* **Typo Preservation:** `95.0%` Top-5 result overlap under multi-word misspellings.
+* **Location Filter Accuracy:** `100%` (`15/15`) strict adherence to neighborhood and 1-mile GPS radius bounds.
 
 ---
 
-## 🏗️ System Architecture
+## Tech Stack & Project Layout
+
+* **Backend & NLP:** Python 3.12, NumPy, Sentence-Transformers (`all-MiniLM-L6-v2`), ONNX Runtime / Hugging Face Inference API, Python stdlib `ThreadingHTTPServer`
+* **Frontend:** Vanilla HTML/CSS/JS, custom monoline SVG line art, HTML5 HiDPI `<canvas>`, Leaflet + OpenStreetMap
+* **Analysis & Cartography:** Jupyter Notebook, Matplotlib, SciPy (2D KDE), Plotly
 
 ```text
-  User Query: "dimmly litt vibe that servs takos in Fishtown"
-                                 │
-                                 ▼
-  ┌──────────────────────────────────────────────────────────────┐
-  │ 1. Location Parsing & Two-Tier Typo Recovery (src/analyzer)  │
-  │    • Extracts geographic intent ("Fishtown")                 │
-  │    • Edit-distance recovery against 7,807-word dining vocab  │
-  └──────────────────────────────┬───────────────────────────────┘
-                                 │
-                                 ▼
-  ┌──────────────────────────────────────────────────────────────┐
-  │ 2. Zero-Shot Concept Routing (Continuous Embeddings)         │
-  │    • Cosine affinity to Vibe & Food prototype vectors        │
-  │    • Routes unseen adjectives ("sultry", "boisterous")       │
-  └──────────────┬───────────────────────────────┬───────────────┘
-                 │                               │
-                 ▼                               ▼
-  ┌──────────────────────────────────────────────────────────────┐
-  │ 3. Two-Stage Retrieval & Batched Snippet Max-Sim             │
-  │    • Stage 1: Cosine scan over 4,287 profile vectors (384-d) │
-  │    • Filter: Neighborhood, ZIP, Haversine miles, open status │
-  │    • Stage 2: Batched max-sim over 53,876 positive snippets  │
-  └──────────────────────────────┬───────────────────────────────┘
-                                 │
-                                 ▼
-  ┌──────────────────────────────────────────────────────────────┐
-  │ 4. Harmonic Aspect Fusion & Bayesian Quality Gating          │
-  │    • Harmonic mean penalizes single-aspect mismatches        │
-  │    • Relevance-gated Bayesian score (m=50, C=3.63★)          │
-  └──────────────────────────────────────────────────────────────┘
-```
-
-### Core Mathematical Design
-* **Zero-Shot Aspect Routing:** Rather than brittle keyword dictionaries, query tokens are projected into `all-MiniLM-L6-v2` ($d=384$) space and routed by cosine similarity against continuous Vibe and Food prototype vectors.
-* **Harmonic Aspect Fusion:**
-  $$S_{\text{aspect}}(R) = \frac{2 \cdot S_{\text{vibe}}(R) \cdot S_{\text{food}}(R)}{S_{\text{vibe}}(R) + S_{\text{food}}(R)}$$
-  Ensures both atmosphere and cuisine must score strongly to rank near the top.
-* **Relevance-Gated Bayesian Shrinkage:** Calibrates raw star averages ($R_b$) against review count ($v$) using $R_{\text{Bayesian}}(b) = \frac{v}{v+m}R_b + \frac{m}{v+m}C$ ($m=50, C=3.63\star$), applied multiplicatively via $\text{SemanticScore} \times ((1-\gamma) + \gamma Q(b))$ so ratings break ties without overriding semantic intent.
-
----
-
-## 📁 Repository Structure
-
-```text
+├── web/
+│   ├── server.py                      # Zero-dependency HTTP server & JSON API
+│   └── static/                        # Two-page UI (Finder + How It Works live plots)
 ├── src/
-│   ├── analyzer.py                 # Zero-shot aspect routing, typo correction, location parsing
-│   ├── recommender.py              # Two-stage batched semantic retrieval & Bayesian ranking
-│   └── geo.py                      # Haversine distance, Philadelphia neighborhoods & landmarks
-├── benchmarks/
-│   └── evaluate.py                 # Reproducible ablation, latency, typo & geo benchmarks
-├── assets/
-│   └── sample_recommendations.png  # Rendered recommendation card preview
-├── app.py                          # Lightweight Streamlit interactive web demo
-├── Restaurant_Recommendation_NLP.ipynb  # Full interactive analysis & walkthrough notebook
-├── generate_philly_map.py          # Generates 300-DPI KDE cartography & Plotly HTML map
-├── philly_vibe_cartography.png     # Publication-grade Philadelphia spatial analysis figure
-├── philly_vibe_map.html            # Standalone interactive OpenStreetMap visualization
-├── restaurant_semantic_index.pkl   # Precomputed index (4,287 venues, 14.5 MB)
-└── requirements.txt                # Production & demo dependencies
+│   ├── analyzer.py                    # Typo recovery, location parser, zero-shot routing
+│   ├── encoder.py                     # Pluggable encoder (ONNX / HF API / SBERT)
+│   ├── prod_recommender.py            # Fast int8 production recommender + /api/explain
+│   ├── recommender.py                 # Full two-stage recommender used in notebooks
+│   └── geo.py                         # Haversine distance & Philly neighborhood aliases
+├── data/
+│   ├── prod_vectors.npz               # Precomputed int8 embeddings (13.05 MB)
+│   └── prod_meta.json.gz              # Venue metadata & deduplicated quotes (1.43 MB)
+├── scripts/
+│   ├── build_prod_index.py            # Builds deduplicated int8 production bundle
+│   └── refresh_snippet_classification.py
+├── benchmarks/evaluate.py             # Reproducible ablation, latency, typo & geo suite
+├── deploy/ORACLE_1GB_DEPLOY.md        # Step-by-step 1 GB Oracle Cloud Free Tier guide
+├── Dockerfile.prod                    # Minimal container using requirements-prod.txt
+└── Restaurant_Recommendation_NLP.ipynb  # Full research & modeling walkthrough notebook
 ```
 
 ---
 
-## 🚀 Quickstart & Live Demo
+## Quickstart
 
-### 1. Install Dependencies
+### 1. Run the Two-Page Web App Locally
 ```bash
 pip install -r requirements.txt
+python -m web.server
 ```
+Open **`http://localhost:8000`** for the Finder and **`http://localhost:8000/how-it-works`** to inspect any query live with interactive plots.
 
-### 2. Launch the Interactive Web Demo (Streamlit)
-Designed for rapid deployment on **Hugging Face Spaces** or **Streamlit Community Cloud** (`app.py` caches the 14.5 MB semantic index and snippet embeddings in memory for sub-50ms warm searches):
-```bash
-streamlit run app.py
-```
-
-### 3. Run Quantitative Benchmarks
+### 2. Run Benchmarks
 ```bash
 PYTHONPATH=. python benchmarks/evaluate.py
 ```
 
-### 4. Use in Python
-```python
-from src.recommender import RestaurantRecommender
-
-recommender = RestaurantRecommender.from_index("restaurant_semantic_index.pkl")
-results = recommender.recommend(
-    "dimly lit vibe that serves tacos",
-    near_landmark="Rittenhouse Square",
-    max_distance_miles=1.5,
-    quality_weight=0.25,
-    open_only=True,
-    top_k=5,
-)
-```
+### 3. Deploy to a 1 GB RAM Server
+See [`deploy/ORACLE_1GB_DEPLOY.md`](deploy/ORACLE_1GB_DEPLOY.md) for Oracle Cloud Free Tier (`VM.Standard.E2.1.Micro`) setup using either quantized **ONNX Runtime** (`~150–200 MB` RAM) or **Hugging Face Inference API** (`~70–90 MB` RAM), plus [`Dockerfile.prod`](Dockerfile.prod).

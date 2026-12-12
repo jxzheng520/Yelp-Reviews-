@@ -41,6 +41,15 @@ def main() -> None:
         if selected_landmark != "None":
             max_dist = st.slider("Max Radius (miles)", 0.25, 5.0, 1.5, step=0.25)
 
+        food_weight = st.slider(
+            "Food Weight (vs. Vibe)",
+            min_value=0.25,
+            max_value=0.90,
+            value=0.75,
+            step=0.05,
+            help="Default 0.75 weights cuisine match 75% and atmosphere/vibe 25%.",
+        )
+        vibe_weight = round(1.0 - food_weight, 2)
         quality_weight = st.slider(
             "Bayesian Quality Weight (γ)",
             min_value=0.0,
@@ -72,6 +81,8 @@ def main() -> None:
         query=query,
         top_k=top_k,
         quality_weight=quality_weight,
+        vibe_weight=vibe_weight,
+        food_weight=food_weight,
         neighborhood=None if selected_neigh == "Any Neighborhood" else selected_neigh,
         near_landmark=None if selected_landmark == "None" else selected_landmark,
         max_distance_miles=max_dist,
@@ -146,7 +157,7 @@ def main() -> None:
                 hover_data={"Neighborhood": True, "Bayesian Stars": True, "lat": False, "lon": False},
                 color_continuous_scale="Inferno",
                 zoom=12,
-                map_style="carto-positron",
+                map_style="open-street-map",
                 height=620,
             )
             fig.update_layout(margin={"r": 0, "t": 10, "l": 0, "b": 0})

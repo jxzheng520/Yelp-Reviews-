@@ -129,6 +129,8 @@ class RestaurantRecommender:
         open_only: bool = False,
         candidate_pool: int = 120,
         scoring_mode: str = "harmonic",
+        vibe_weight: float = 0.25,
+        food_weight: float = 0.75,
     ) -> List[Dict[str, Any]]:
         """Retrieve and rank top-k restaurants matching multi-aspect, quality, and location criteria."""
         corrected_query, vibe_aspect, food_aspect, corrections, query_loc = self.analyzer.decompose(
@@ -137,8 +139,9 @@ class RestaurantRecommender:
         target_neighborhood = neighborhood or query_loc
         ref_coords = near_coords or resolve_landmark(near_landmark)
 
+        q_full_text = self.analyzer.expand_query_text(corrected_query)
         q_embs = self.model.encode(
-            [corrected_query, vibe_aspect, food_aspect],
+            [q_full_text, vibe_aspect, food_aspect],
             show_progress_bar=False,
             normalize_embeddings=True,
         )
@@ -199,17 +202,23 @@ class RestaurantRecommender:
                 if amb_sim > 0.35:
                     attr_bonus = 0.06 * amb_sim
 
+            total_w = max(vibe_weight + food_weight, 1e-8)
+            w_v = vibe_weight / total_w
+            w_f = food_weight / total_w
+
             base_sim = float(base_similarities[idx])
             if scoring_mode == "holistic":
                 semantic_score = base_sim
             elif scoring_mode == "arithmetic":
-                aspect_arith = 0.5 * (v_score + f_score)
+                aspect_arith = w_v * v_score + w_f * f_score
                 semantic_score = 0.35 * base_sim + 0.60 * aspect_arith + attr_bonus
             else:
-                if v_score > 0 and f_score > 0:
-                    aspect_harmonic = 2.0 * (v_score * f_score) / (v_score + f_score)
+                v_pos = max(v_score, 0.0)
+                f_pos = max(f_score, 0.0)
+                if v_pos > 0 and f_pos > 0:
+                    aspect_harmonic = (v_pos * f_pos) / (w_v * f_pos + w_f * v_pos)
                 else:
-                    aspect_harmonic = max(v_score, f_score) * 0.5
+                    aspect_harmonic = (w_v * v_pos + w_f * f_pos) * 0.5
                 semantic_score = 0.35 * base_sim + 0.60 * aspect_harmonic + attr_bonus
 
             quality_score = b["quality_score"]

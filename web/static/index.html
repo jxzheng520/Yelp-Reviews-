@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jolin's Vibe &amp; Byte Guide — What's the vibe? Let's find a byte.</title>
+  <link rel="icon" type="image/png" href="/static/img/logo-badge.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,100,500..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <img class="brand-logo" src="/static/img/logo-badge.png" alt="Jolin's Vibe &amp; Byte Guide logo" />
+        <span>Jolin's Vibe &amp; Byte Guide</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/" class="nav-link active">Find spots</a>
+        <a href="/how-it-works" id="navHowItWorks" class="nav-link">How it works</a>
+      </nav>
+      <div class="status-pill" id="serverStatus">Loading kitchen notes</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-open">
+      <div class="hero-art" id="heroArtStrip"></div>
+      <h1 class="hero-title">What's the vibe? Let's find a byte.</h1>
+      <p class="hero-sub">
+        Describe the lighting, energy, or dish you are craving across 4,287 Philadelphia spots and real customer notes.
+      </p>
+
+      <form id="searchForm" class="search-row">
+        <input
+          id="queryInput"
+          class="search-input"
+          type="text"
+          value="dimly lit vibe that serves tacos"
+          placeholder="Try: dimly lit vibe that serves tacos in Fishtown"
+          aria-label="Describe the atmosphere and food you want"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary">Find spots</button>
+      </form>
+
+      <div class="hero-controls-row">
+        <div class="presets" id="presetBar">
+          <span class="presets-label">Try a craving:</span>
+        </div>
+        <button
+          type="button"
+          id="filterToggleBtn"
+          class="btn btn-quiet"
+          aria-expanded="false"
+          aria-controls="filterDrawer"
+        >
+          Refine filters
+        </button>
+      </div>
+
+      <div id="filterDrawer" class="filter-drawer" hidden>
+        <div class="filters-grid">
+          <div class="control-group">
+            <label for="neighborhoodSelect">Neighborhood</label>
+            <select id="neighborhoodSelect">
+              <option value="">Any neighborhood</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="landmarkSelect">Near landmark</label>
+            <select id="landmarkSelect">
+              <option value="">Anywhere in Philly</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="radiusGroup" style="display: none;">
+            <label for="radiusSlider">
+              <span>Max distance</span>
+              <span id="radiusVal">1.50 mi</span>
+            </label>
+            <input id="radiusSlider" type="range" min="0.25" max="5.0" step="0.25" value="1.5" />
+          </div>
+
+          <div class="control-group">
+            <label for="foodWeightSlider">
+              <span>Food / vibe balance</span>
+              <span id="foodWeightVal">75% / 25%</span>
+            </label>
+            <input id="foodWeightSlider" type="range" min="0.25" max="0.90" step="0.05" value="0.75" />
+          </div>
+
+          <div class="control-group">
+            <label for="qualityWeightSlider">
+              <span>Rating boost</span>
+              <span id="qualityWeightVal">0.25</span>
+            </label>
+            <input id="qualityWeightSlider" type="range" min="0.0" max="0.6" step="0.05" value="0.25" />
+          </div>
+
+          <div class="control-group">
+            <label for="minStarsSlider">
+              <span>Minimum stars</span>
+              <span id="minStarsVal">3.5&#9733;</span>
+            </label>
+            <input id="minStarsSlider" type="range" min="0.0" max="4.5" step="0.5" value="3.5" />
+          </div>
+
+          <div class="checkbox-row">
+            <input id="openOnlyCheck" type="checkbox" checked />
+            <label for="openOnlyCheck">Currently open only</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="analysis-strip" id="analysisStrip" style="display: none;">
+      <div class="badges-row" id="analysisBadges"></div>
+      <a href="/how-it-works" id="explainCta" class="btn btn-outline">
+        Inspect how this ranked
+      </a>
+    </section>
+
+    <section class="split-layout">
+      <div id="resultsList" class="results-list">
+        <div class="empty-state">Warming up the recommendation engine...</div>
+      </div>
+
+      <aside class="map-panel">
+        <div class="map-header">
+          <span>Philadelphia map</span>
+          <span id="mapSummary"></span>
+        </div>
+        <div id="map"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/illustrations.js?v=8"></script>
+  <script src="/static/app.js?v=8"></script>
+</body>
+</html>

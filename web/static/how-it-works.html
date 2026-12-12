@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How it works — Jolin's Vibe &amp; Byte Guide</title>
+  <link rel="icon" type="image/png" href="/static/img/logo-badge.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,SOFT,wght@9..144,100,500..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <img class="brand-logo" src="/static/img/logo-badge.png" alt="Jolin's Vibe &amp; Byte Guide logo" />
+        <span>Jolin's Vibe &amp; Byte Guide</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/" id="navBackSearch" class="nav-link">Find spots</a>
+        <a href="/how-it-works" class="nav-link active">How it works</a>
+      </nav>
+      <div class="status-pill" id="explainStatus">Ready</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-header-left">
+      <img class="hero-logo-sm" src="/static/img/logo-badge.png" alt="Jolin's Vibe &amp; Byte Guide emblem" />
+      <h1 class="hero-title">Inside your search</h1>
+      <p class="hero-sub">
+        See how any dining query splits into atmosphere and food signals, scores 100 local candidates with weighted harmonic fusion, and adjusts live as you shift the weights.
+      </p>
+    </section>
+
+    <section class="section-block">
+      <form id="explainForm" class="search-row">
+        <input
+          id="explainQueryInput"
+          class="search-input"
+          type="text"
+          value="dimly lit vibe that serves tacos"
+          placeholder="Enter any dining query to inspect"
+          aria-label="Query to inspect"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary">Inspect query</button>
+        <a href="/" id="backToSearchBtn" class="btn btn-outline">Back to search</a>
+      </form>
+
+      <div class="filters-grid" style="margin-top: 18px;">
+        <div class="control-group">
+          <label for="scoringModeSelect">Scoring formula</label>
+          <select id="scoringModeSelect">
+            <option value="harmonic" selected>Weighted harmonic fusion</option>
+            <option value="arithmetic">Weighted arithmetic mean</option>
+            <option value="holistic">Holistic single-vector baseline</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="expFoodWeight">
+            <span>Food / vibe balance</span>
+            <span id="expFoodWeightVal">75% / 25%</span>
+          </label>
+          <input id="expFoodWeight" type="range" min="0.25" max="0.90" step="0.05" value="0.75" />
+        </div>
+
+        <div class="control-group">
+          <label for="expQualityWeight">
+            <span>Rating boost (&gamma;)</span>
+            <span id="expQualityWeightVal">0.25</span>
+          </label>
+          <input id="expQualityWeight" type="range" min="0.0" max="0.6" step="0.05" value="0.25" />
+        </div>
+
+        <div class="checkbox-row">
+          <input id="expOpenOnly" type="checkbox" checked />
+          <label for="expOpenOnly">Currently open only</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">How your search moves through the engine</h2>
+      <p class="section-sub" id="pipelineSubtitle">Four sequential steps run for every query.</p>
+      <div class="pipeline-grid" id="pipelineGrid"></div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Word-by-word aspect routing</h2>
+      <p class="section-sub">
+        Each word is embedded with all-MiniLM-L6-v2 and compared to multi-sentence Vibe and Food prototypes instead of a rigid keyword list.
+      </p>
+      <div class="legend-row">
+        <span class="legend-item">
+          <span id="tokenLegendVibe"></span>
+          <span class="legend-swatch" style="background: var(--periwinkle);"></span>
+          Vibe prototype cosine
+        </span>
+        <span class="legend-item">
+          <span id="tokenLegendFood"></span>
+          <span class="legend-swatch swatch-food-striped"></span>
+          Food prototype cosine
+        </span>
+      </div>
+      <div id="tokenChart" class="token-list"></div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Candidate map</h2>
+      <p class="section-sub" id="scatterSubtitle">
+        Hover or click any candidate dot to inspect its aspect scores and customer notes. Dashed curves trace equal-score contours for the active formula.
+      </p>
+      <div class="scatter-grid">
+        <div class="canvas-wrap">
+          <canvas id="scatterCanvas"></canvas>
+          <div class="legend-row" style="margin: 10px 0 0 0;">
+            <span><span class="legend-swatch" style="background: #93c5fd;"></span>Under 3.5&#9733;</span>
+            <span><span class="legend-swatch" style="background: #5e6cc4;"></span>Around 3.8&#9733;</span>
+            <span><span class="legend-swatch" style="background: #37308a;"></span>4.2&#9733;+ Bayesian</span>
+            <span><span class="legend-swatch" style="background: #5e6cc4; border: 2px solid #252a42; transform: rotate(45deg) scale(0.85);"></span>Top five winners (diamonds)</span>
+          </div>
+        </div>
+        <aside class="inspector-box" id="venueInspector">
+          <div class="empty-state">Select any point on the scatter plot to inspect it.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Top five score breakdown</h2>
+      <p class="section-sub">
+        See how holistic profile similarity (35%), weighted aspect fusion (60%), and ambience tag alignment build each final score before Bayesian rating adjustment.
+      </p>
+      <div class="legend-row">
+        <span><span class="legend-swatch" style="background: #8ec5f5;"></span>Holistic base (35%)</span>
+        <span><span class="legend-swatch" style="background: #404c9c;"></span>Aspect fusion (60%)</span>
+        <span><span class="legend-swatch swatch-attr-striped"></span>Ambience tag match</span>
+      </div>
+      <div id="decompChart"></div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Built for a 1 GB microservice</h2>
+      <p class="section-sub">
+        Precomputing quantized snippet vectors offline lets a small always-free server answer queries in milliseconds without running neural inference across review sentences live.
+      </p>
+      <table class="arch-table">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Disk size</th>
+            <th>Runtime memory</th>
+            <th>Engineering choice</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Precomputed vector store (data/prod_vectors.npz)</td>
+            <td>~13.1 MB</td>
+            <td>~19 MB RAM</td>
+            <td>4,287 profile vectors and 32,357 deduplicated snippet vectors quantized per-row to int8.</td>
+          </tr>
+          <tr>
+            <td>Slim venue metadata (data/prod_meta.json.gz)</td>
+            <td>~1.4 MB</td>
+            <td>~8 MB RAM</td>
+            <td>Keeps curated quotes, GPS coordinates, and Bayesian ratings while dropping raw review dumps.</td>
+          </tr>
+          <tr>
+            <td>Query encoder (src/encoder.py)</td>
+            <td>0 to 90 MB</td>
+            <td>~30 to 150 MB RAM</td>
+            <td>Pluggable backend supporting quantized ONNX (~150 MB RAM), HF Inference API (&lt;85 MB total), or local SBERT.</td>
+          </tr>
+          <tr>
+            <td>Web server (web/server.py)</td>
+            <td>&lt;100 KB</td>
+            <td>~15 MB RAM</td>
+            <td>Python standard library ThreadingHTTPServer with gzip responses and zero framework overhead.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/illustrations.js?v=8"></script>
+  <script src="/static/how-it-works.js?v=8"></script>
+</body>
+</html>
