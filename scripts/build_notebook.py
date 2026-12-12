@@ -143,7 +143,7 @@ $$d = 2 R \\arcsin\\left(\\sqrt{\\sin^2\\left(\\frac{\\Delta \\phi}{2}\\right) +
 where $R \\approx 3958.8$ miles."""))
 
 # --- CELL 4: DATA LOADING ---
-cells.append(nbf.v4.new_code_cell("""INDEX_FILE = "restaurant_semantic_index.pkl"
+cells.append(nbf.v4.new_code_cell("""INDEX_FILE = "../data/restaurant_semantic_index.pkl"
 
 if not os.path.exists(INDEX_FILE):
     raise FileNotFoundError(f"Missing {INDEX_FILE}. Please ensure index file is present.")
@@ -836,47 +836,47 @@ cells.append(nbf.v4.new_markdown_cell("""---
 To illustrate how dense semantic review embeddings map onto real urban geography, we performed spatial analysis across **4,287 Philadelphia venues**:
 
 ### Two Visual Artifacts Produced:
-1. **Publication-Grade 300 DPI Poster Figure (`philly_vibe_cartography.png`)**:
+1. **Publication-Grade 300 DPI Poster Figure (`assets/philly_vibe_cartography.png`)**:
    - **Panel A (Semantic Density Heatmap)**: 2D Gaussian Kernel Density Estimation (KDE) showing where venues matching *"dimly lit vibe that serves tacos"* concentrate geographically across Center City, Rittenhouse, and South Philly / East Passyunk.
    - **Panel B (Urban Vibe Divergence)**: Spatial segregation showing how contrasting semantic profiles specialize geographically:
      - 🔴 **Dim Lighting & Tacos / Mezcal Nightlife**: Concentrated in Midtown Village and Passyunk.
      - 🟢 **Sunny Outdoor Patio Brunch & Mimosas**: Spreading through Northern Liberties and Fairmount.
      - 🔵 **Quiet Study Cafes & Pour-Over Coffee**: Heavy concentration in University City (Penn/Drexel) and Old City.
-2. **Interactive Slippy Map (`philly_vibe_map.html`)**:
+2. **Interactive Slippy Map (`assets/philly_vibe_map.html`)**:
    - Pan-and-zoom street map powered by Plotly with hover cards showing match %, Bayesian stars, and exact review snippet quotes."""))
 
 # --- CELL 23: DISPLAY CARTOGRAPHY ---
 cells.append(nbf.v4.new_code_cell("""from IPython.display import Image, display, HTML
 
 # 1. Display the high-resolution 300 DPI dual-panel cartography figure
-print("Displaying publication-grade cartography figure (philly_vibe_cartography.png)...")
-display(Image("philly_vibe_cartography.png", width=1050))
+print("Displaying publication-grade cartography figure (assets/philly_vibe_cartography.png)...")
+display(Image("../assets/philly_vibe_cartography.png", width=1050))
 
 # 2. Link to the interactive slippy map
 display(HTML(\"\"\"
 <div style="background-color: #F3F4F6; border-left: 5px solid #2563EB; padding: 14px 18px; border-radius: 6px; margin-top: 15px;">
     <h4 style="margin: 0 0 6px 0; color: #1E3A8A;">🌐 Interactive Map Available</h4>
     <p style="margin: 0; font-size: 14px; color: #374151;">
-        Open <b><a href="philly_vibe_map.html" target="_blank" style="color: #2563EB; font-weight: bold; text-decoration: underline;">philly_vibe_map.html</a></b> in your browser to explore an interactive OpenStreetMap slippy map with zoom, pan, and real customer review quotes on hover.
+        Open <b><a href="../assets/philly_vibe_map.html" target="_blank" style="color: #2563EB; font-weight: bold; text-decoration: underline;">assets/philly_vibe_map.html</a></b> in your browser to explore an interactive OpenStreetMap slippy map with zoom, pan, and real customer review quotes on hover.
     </p>
 </div>
 \"\"\"))"""))
 
 nb.cells = cells
 
-with open('Restaurant_Recommendation_NLP.ipynb', 'w', encoding='utf-8') as f:
+with open('notebooks/Restaurant_Recommendation_NLP.ipynb', 'w', encoding='utf-8') as f:
     nbf.write(nb, f)
 
-print("Saved unexecuted Restaurant_Recommendation_NLP.ipynb.")
+print("Saved unexecuted notebooks/Restaurant_Recommendation_NLP.ipynb.")
 
 print("Executing notebook via ExecutePreprocessor...")
 ep = ExecutePreprocessor(timeout=600, kernel_name="python3")
-with open("Restaurant_Recommendation_NLP.ipynb") as f:
+with open("notebooks/Restaurant_Recommendation_NLP.ipynb") as f:
     nb_to_run = nbf.read(f, as_version=4)
 
-ep.preprocess(nb_to_run, {"metadata": {"path": "."}})
+ep.preprocess(nb_to_run, {"metadata": {"path": "notebooks"}})
 
-with open("Restaurant_Recommendation_NLP.ipynb", "w", encoding="utf-8") as f:
+with open("notebooks/Restaurant_Recommendation_NLP.ipynb", "w", encoding="utf-8") as f:
     nbf.write(nb_to_run, f)
 
 print("✓ Successfully executed and saved upgraded Restaurant_Recommendation_NLP.ipynb!")

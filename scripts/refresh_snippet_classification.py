@@ -11,7 +11,7 @@ from src.analyzer import (
 )
 
 
-def refresh_index(index_path: str = "restaurant_semantic_index.pkl") -> None:
+def refresh_index(index_path: str = "data/restaurant_semantic_index.pkl") -> None:
     with open(index_path, "rb") as f:
         data = pickle.load(f)
 

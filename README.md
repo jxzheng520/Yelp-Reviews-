@@ -39,9 +39,9 @@ Each result combines its semantic vibe match, food match, Bayesian-smoothed star
 ### 2. Urban Vibe Cartography Across Philadelphia
 Projecting review embeddings onto GPS coordinates recovers real neighborhood dining patterns (e.g., candlelit tacos in Midtown/Passyunk, patio brunch in Fairmount/NoLibs, quiet study cafes in University City) without manual neighborhood labels:
 
-![Philadelphia Vibe Cartography](philly_vibe_cartography.png)
+![Philadelphia Vibe Cartography](assets/philly_vibe_cartography.png)
 
-> Explore the standalone interactive map in [`philly_vibe_map.html`](philly_vibe_map.html).
+> Explore the standalone interactive map in [`assets/philly_vibe_map.html`](assets/philly_vibe_map.html).
 
 ---
 
@@ -95,7 +95,10 @@ Measured with [`benchmarks/evaluate.py`](benchmarks/evaluate.py) across 15 multi
 ├── benchmarks/evaluate.py             # Reproducible ablation, latency, typo & geo suite
 ├── deploy/ORACLE_1GB_DEPLOY.md        # Step-by-step 1 GB Oracle Cloud Free Tier guide
 ├── Dockerfile.prod                    # Minimal container using requirements-prod.txt
-└── Restaurant_Recommendation_NLP.ipynb  # Full research & modeling walkthrough notebook
+├── notebooks/
+│   └── Restaurant_Recommendation_NLP.ipynb  # Full research & modeling walkthrough notebook
+├── assets/                            # README visuals, logo, and interactive map
+└── data/                              # Local semantic indexes and generated bundles
 ```
 
 ---

@@ -27,7 +27,7 @@ class RestaurantRecommender:
 
     @classmethod
     def from_index(
-        cls, index_path: str = "restaurant_semantic_index.pkl", local_files_only: bool = True
+        cls, index_path: str = "data/restaurant_semantic_index.pkl", local_files_only: bool = True
     ) -> "RestaurantRecommender":
         """Load a precomputed semantic index and initialize the query analyzer."""
         with open(index_path, "rb") as f:

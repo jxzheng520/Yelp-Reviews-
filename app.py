@@ -17,7 +17,7 @@ st.set_page_config(
 @st.cache_resource(show_spinner="Loading 4,287 Philadelphia restaurants & semantic index...")
 def load_recommender() -> RestaurantRecommender:
     return RestaurantRecommender.from_index(
-        "restaurant_semantic_index.pkl", local_files_only=False
+        "data/restaurant_semantic_index.pkl", local_files_only=False
     )
 
 

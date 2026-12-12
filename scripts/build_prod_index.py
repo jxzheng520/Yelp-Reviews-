@@ -19,7 +19,7 @@ def quantize_int8(mat: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def build_prod_index(
-    src_index_path: str = "restaurant_semantic_index.pkl",
+    src_index_path: str = "data/restaurant_semantic_index.pkl",
     out_vectors_path: str = "data/prod_vectors.npz",
     out_meta_path: str = "data/prod_meta.json.gz",
 ) -> None:

@@ -33,7 +33,7 @@ TYPO_PAIRS = [
 
 def run_evaluation():
     t0 = time.perf_counter()
-    rec = RestaurantRecommender.from_index("restaurant_semantic_index.pkl")
+    rec = RestaurantRecommender.from_index("data/restaurant_semantic_index.pkl")
     init_time = time.perf_counter() - t0
     print(f"Index & model initialized in {init_time:.2f}s ({len(rec.businesses):,} venues)\n")
 

@@ -7,7 +7,7 @@ import plotly.express as px
 from sentence_transformers import SentenceTransformer
 
 print("Loading semantic index...")
-with open("restaurant_semantic_index.pkl", "rb") as f:
+with open("data/restaurant_semantic_index.pkl", "rb") as f:
     d = pickle.load(f)
 
 businesses = d["businesses"]
@@ -103,8 +103,8 @@ fig.update_layout(
     coloraxis_colorbar=dict(title="Semantic Match", tickformat=".0%"),
     font=dict(family="Helvetica, Arial, sans-serif")
 )
-fig.write_html("philly_vibe_map.html")
-print("✓ Saved philly_vibe_map.html (Interactive Slippy Map).")
+fig.write_html("assets/philly_vibe_map.html")
+print("✓ Saved assets/philly_vibe_map.html (Interactive Slippy Map).")
 
 # ==============================================================================
 # 4. GENERATE HIGH-RES POSTER FIGURE (philly_vibe_cartography.png)
@@ -214,6 +214,6 @@ ax2.set_ylim(39.915, 40.005)
 ax2.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", fontsize=9)
 
 plt.tight_layout()
-plt.savefig("philly_vibe_cartography.png", dpi=300, bbox_inches="tight")
+plt.savefig("assets/philly_vibe_cartography.png", dpi=300, bbox_inches="tight")
 plt.close()
-print("✓ Saved philly_vibe_cartography.png (Publication-Grade 300 DPI Poster Figure).")
+print("✓ Saved assets/philly_vibe_cartography.png (Publication-Grade 300 DPI Poster Figure).")
